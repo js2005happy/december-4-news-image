@@ -13,9 +13,18 @@ Outside the grader's container, MAKEFUN_OUTPUT_DIR stands in for /output:
   mkdir -p out && MAKEFUN_OUTPUT_DIR=out python3 main.py
 """
 
+import hashlib
 import os
 import shutil
 import sys
+
+
+def sha256_of(path):
+    digest = hashlib.sha256()
+    with open(path, "rb") as handle:
+        for chunk in iter(lambda: handle.read(65536), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
 
 
 def main() -> int:
@@ -28,10 +37,11 @@ def main() -> int:
     os.makedirs(out_dir, exist_ok=True)
     dst = os.path.join(out_dir, "entry.png")
     shutil.copyfile(src, dst)
-    if os.path.getsize(dst) != os.path.getsize(src):
-        print("main.py: copied size differs from source", file=sys.stderr)
+    if sha256_of(dst) != sha256_of(src):
+        print("main.py: copied bytes differ from source", file=sys.stderr)
         return 1
-    print(f"main.py: copied entry.png ({os.path.getsize(dst)} bytes)", file=sys.stderr)
+    print(f"main.py: copied entry.png ({os.path.getsize(dst)} bytes, "
+          f"sha256 {sha256_of(dst)[:16]}...)", file=sys.stderr)
     return 0
 
 
